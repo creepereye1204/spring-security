@@ -8,11 +8,8 @@ package org.springframework.security.oauth2.client.web.reactive.function.client;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.Locale;
 import java.util.Map;
 import java.util.function.Consumer;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -50,7 +47,6 @@ import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.core.OAuth2ErrorCodes;
 import org.springframework.security.oauth2.core.endpoint.OAuth2ParameterNames;
 import org.springframework.util.Assert;
-import org.springframework.util.StringUtils;
 import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
@@ -679,7 +675,7 @@ public final class ServletOAuth2AuthorizedClientExchangeFilterFunction implement
 			// Try to resolve from 'WWW-Authenticate' header
 			if (!response.headers().header(HttpHeaders.WWW_AUTHENTICATE).isEmpty()) {
 				String wwwAuthenticateHeader = response.headers().header(HttpHeaders.WWW_AUTHENTICATE).get(0);
-				Map<String, String> authParameters = parseAuthParameters(wwwAuthenticateHeader);
+				Map<String, String> authParameters = BearerAuthParameters.parse(wwwAuthenticateHeader);
 				if (authParameters.containsKey(OAuth2ParameterNames.ERROR)) {
 					return new OAuth2Error(authParameters.get(OAuth2ParameterNames.ERROR),
 							authParameters.get(OAuth2ParameterNames.ERROR_DESCRIPTION),
@@ -695,21 +691,6 @@ public final class ServletOAuth2AuthorizedClientExchangeFilterFunction implement
 						"https://tools.ietf.org/html/rfc6750#section-3.1");
 			}
 			return null;
-		}
-
-		private Map<String, String> parseAuthParameters(String wwwAuthenticateHeader) {
-			// @formatter:off
-			return Stream.of(wwwAuthenticateHeader).filter((header) -> StringUtils.hasLength(header))
-					.filter((header) -> header.toLowerCase(Locale.ENGLISH).startsWith("bearer"))
-					.map((header) -> header.substring("bearer".length()))
-					.map((header) -> header.split(","))
-					.flatMap(Stream::of)
-					.map((parameter) -> parameter.split("="))
-					.filter((parameter) -> parameter.length > 1)
-					.collect(Collectors.toMap((parameters) -> parameters[0].trim(),
-							(parameters) -> parameters[1].trim().replace("\"", ""))
-					);
-			// @formatter:on
 		}
 
 		/**

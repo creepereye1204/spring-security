@@ -643,6 +643,21 @@ public class ServerOAuth2AuthorizedClientExchangeFilterFunctionTests {
 
 	@Test
 	public void filterWhenWWWAuthenticateHeaderIncludesErrorThenInvokeFailureHandler() {
+		assertFailureHandlerReceivesError("The request requires higher privileges than provided by the access token.",
+				"https://tools.ietf.org/html/rfc6750#section-3.1");
+	}
+
+	@Test
+	public void filterWhenErrorDescriptionContainsCommaThenPreservesDescription() {
+		assertFailureHandlerReceivesError("The token expired, please renew", "https://example.com/err");
+	}
+
+	@Test
+	public void filterWhenErrorUriContainsEqualsThenPreservesUri() {
+		assertFailureHandlerReceivesError("The token expired", "https://example.com/err?code=1");
+	}
+
+	private void assertFailureHandlerReceivesError(String description, String uri) {
 		this.function.setAuthorizationFailureHandler(this.authorizationFailureHandler);
 		PublisherProbe<Void> publisherProbe = PublisherProbe.empty();
 		given(this.authorizationFailureHandler.onAuthorizationFailure(any(), any(), any()))
@@ -653,9 +668,8 @@ public class ServerOAuth2AuthorizedClientExchangeFilterFunctionTests {
 		ClientRequest request = ClientRequest.create(HttpMethod.GET, URI.create("https://example.com"))
 			.attributes(ServerOAuth2AuthorizedClientExchangeFilterFunction.oauth2AuthorizedClient(authorizedClient))
 			.build();
-		String wwwAuthenticateHeader = "Bearer error=\"insufficient_scope\", "
-				+ "error_description=\"The request requires higher privileges than provided by the access token.\", "
-				+ "error_uri=\"https://tools.ietf.org/html/rfc6750#section-3.1\"";
+		String wwwAuthenticateHeader = "Bearer error=\"insufficient_scope\", error_description=\"" + description
+				+ "\", error_uri=\"" + uri + "\"";
 		ClientResponse.Headers headers = mock(ClientResponse.Headers.class);
 		given(headers.header(eq(HttpHeaders.WWW_AUTHENTICATE)))
 			.willReturn(Collections.singletonList(wwwAuthenticateHeader));
@@ -668,9 +682,8 @@ public class ServerOAuth2AuthorizedClientExchangeFilterFunctionTests {
 			.isInstanceOfSatisfying(ClientAuthorizationException.class, (ex) -> {
 				assertThat(ex.getClientRegistrationId()).isEqualTo(this.registration.getRegistrationId());
 				assertThat(ex.getError().getErrorCode()).isEqualTo(OAuth2ErrorCodes.INSUFFICIENT_SCOPE);
-				assertThat(ex.getError().getDescription())
-					.isEqualTo("The request requires higher privileges than provided by the access token.");
-				assertThat(ex.getError().getUri()).isEqualTo("https://tools.ietf.org/html/rfc6750#section-3.1");
+				assertThat(ex.getError().getDescription()).isEqualTo(description);
+				assertThat(ex.getError().getUri()).isEqualTo(uri);
 				assertThat(ex).hasNoCause();
 				assertThat(ex).hasMessageContaining(OAuth2ErrorCodes.INSUFFICIENT_SCOPE);
 			});
