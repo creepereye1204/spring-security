@@ -144,6 +144,30 @@ public class AccessControlListTagTests {
 		verifyNoMoreInteractions(this.pe);
 	}
 
+	@Test
+	public void doStartTagWhenPermissionMasksContainSpacesThenTrimsPermissions() throws Exception {
+		Object domainObject = new Object();
+		given(this.pe.hasPermission(this.bob, domainObject, 1)).willReturn(true);
+		given(this.pe.hasPermission(this.bob, domainObject, 2)).willReturn(true);
+		this.tag.setDomainObject(domainObject);
+		this.tag.setHasPermission("1, 2");
+		assertThat(this.tag.doStartTag()).isEqualTo(Tag.EVAL_BODY_INCLUDE);
+		verify(this.pe).hasPermission(this.bob, domainObject, 1);
+		verify(this.pe).hasPermission(this.bob, domainObject, 2);
+	}
+
+	@Test
+	public void doStartTagWhenPermissionNamesContainSpacesThenTrimsPermissions() throws Exception {
+		Object domainObject = new Object();
+		given(this.pe.hasPermission(this.bob, domainObject, "READ")).willReturn(true);
+		given(this.pe.hasPermission(this.bob, domainObject, "WRITE")).willReturn(true);
+		this.tag.setDomainObject(domainObject);
+		this.tag.setHasPermission("READ, WRITE");
+		assertThat(this.tag.doStartTag()).isEqualTo(Tag.EVAL_BODY_INCLUDE);
+		verify(this.pe).hasPermission(this.bob, domainObject, "READ");
+		verify(this.pe).hasPermission(this.bob, domainObject, "WRITE");
+	}
+
 	// SEC-2023
 	@Test
 	public void hasPermissionsBitMaskSupported() throws Exception {

@@ -93,7 +93,8 @@ public class AccessControlListTag extends TagSupport {
 	private List<Object> parseHasPermission(String hasPermission) {
 		String[] requiredPermissions = hasPermission.split(",");
 		List<Object> parsedPermissions = new ArrayList<>(requiredPermissions.length);
-		for (String permissionToParse : requiredPermissions) {
+		for (String permission : requiredPermissions) {
+			String permissionToParse = permission.trim();
 			Object parsedPermission = permissionToParse;
 			try {
 				parsedPermission = Integer.parseInt(permissionToParse);
