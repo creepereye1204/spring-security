@@ -82,6 +82,19 @@ public class SCryptPasswordEncoderTests {
 	}
 
 	@Test
+	public void matchesWhenBCryptHashThenReturnsFalse() {
+		SCryptPasswordEncoder encoder = SCryptPasswordEncoder.defaultsForSpringSecurity_v5_8();
+		String hash = "$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy";
+		assertThat(encoder.matches("password", hash)).isFalse();
+	}
+
+	@Test
+	public void matchesWhenParametersAreNotHexThenReturnsFalse() {
+		SCryptPasswordEncoder encoder = SCryptPasswordEncoder.defaultsForSpringSecurity_v5_8();
+		assertThat(encoder.matches("password", "$argon2id$v=19$m=16384")).isFalse();
+	}
+
+	@Test
 	public void invalidCpuCostParameter() {
 		assertThatIllegalArgumentException()
 			.isThrownBy(() -> new SCryptPasswordEncoder(Integer.MIN_VALUE, 16, 2, 32, 16));

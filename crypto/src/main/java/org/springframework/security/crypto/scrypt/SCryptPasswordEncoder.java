@@ -162,9 +162,18 @@ public class SCryptPasswordEncoder extends AbstractValidatingPasswordEncoder {
 		if (parts.length != 4) {
 			return false;
 		}
-		long params = Long.parseLong(parts[1], 16);
-		byte[] salt = decodePart(parts[2]);
-		byte[] derived = decodePart(parts[3]);
+		long params;
+		byte[] salt;
+		byte[] derived;
+		try {
+			params = Long.parseLong(parts[1], 16);
+			salt = decodePart(parts[2]);
+			derived = decodePart(parts[3]);
+		}
+		catch (IllegalArgumentException ex) {
+			this.logger.warn("Malformed password hash", ex);
+			return false;
+		}
 		int cpuCost = (int) Math.pow(2, params >> 16 & 0xffff);
 		int memoryCost = (int) params >> 8 & 0xff;
 		int parallelization = (int) params & 0xff;
