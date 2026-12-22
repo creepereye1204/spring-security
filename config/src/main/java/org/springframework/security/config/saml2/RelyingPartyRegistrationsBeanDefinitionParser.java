@@ -291,7 +291,8 @@ public final class RelyingPartyRegistrationsBeanDefinitionParser implements Bean
 			AssertingPartyMetadata.Builder<?> builder) {
 		String signingAlgorithmsAttr = getAsString(assertingParty, ATT_SIGNING_ALGORITHMS);
 		if (StringUtils.hasText(signingAlgorithmsAttr)) {
-			List<String> signingAlgorithms = Arrays.asList(signingAlgorithmsAttr.split(","));
+			List<String> signingAlgorithms = Arrays
+				.asList(StringUtils.tokenizeToStringArray(signingAlgorithmsAttr, ","));
 			builder.signingAlgorithms((s) -> s.addAll(signingAlgorithms));
 		}
 	}
